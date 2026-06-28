@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(hi) body, :lang(mr) body {
+  font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+}
+
+.font-display {
+  font-family: 'Fraunces', 'Noto Sans Devanagari', serif;
+}
+
+/* Text size scaling driven by data-text-size on <html> */
+html[data-text-size='sm'] { font-size: 93.75%; }
+html[data-text-size='md'] { font-size: 100%; }
+html[data-text-size='lg'] { font-size: 112.5%; }
+html[data-text-size='xl'] { font-size: 125%; }
+
+*:focus-visible {
+  outline: 3px solid #F2784B;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.heartbeat-divider {
+  width: 100%;
+  height: 28px;
+  display: block;
+}
+
+.bg-grain {
+  background-image: radial-gradient(circle at 1px 1px, rgba(15,110,106,0.06) 1px, transparent 0);
+  background-size: 22px 22px;
+}

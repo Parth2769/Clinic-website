@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Contacts Manager</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    .container { max-width: 1000px; margin: auto; }
+    .form-section, .list-section, .report-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 8px; }
+    label { display: block; margin-top: 10px; }
+    input, textarea, select { width: 100%; padding: 8px; margin-top: 4px; }
+    button { margin-top: 10px; padding: 8px 12px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    .actions button { margin-right: 5px; }
+    #searchBar { width: 50%; padding: 8px; margin-bottom: 10px; }
+    .report-box { margin-top: 10px; padding: 10px; background: #f9f9f9; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Contacts Manager</h1>
+
+    <div class="form-section">
+      <h2>Add / Edit Contact</h2>
+      <form id="contactForm">
+        <input type="hidden" id="contactIndex" />
+        <label>Person Name<input type="text" id="personName" required /></label>
+        <label>Company Name<input type="text" id="companyName" /></label>
+        <label>Profession
+          <div style="display:flex; gap:5px;">
+            <select id="profession"></select>
+            <button type="button" onclick="addProfessionPrompt()">+</button>
+          </div>
+        </label>
+        <label>Address<textarea id="address"></textarea></label>
+        <label>Contact Numbers<input type="text" id="contactNumbers" placeholder="Comma separated" /></label>
+        <button type="submit">Save Contact</button>
+      </form>
+    </div>
+
+    <div class="list-section">
+      <h2>Contacts List</h2>
+      <input type="text" id="searchBar" placeholder="Search contacts..." onkeyup="searchContacts()" />
+      <table id="contactsTable">
+        <thead>
+          <tr><th>Name</th><th>Company</th><th>Profession</th><th>Address</th><th>Contact Numbers</th><th>Actions</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="report-section">
+      <h2>Reports</h2>
+      <button onclick="generateReport()">Generate Report</button>
+      <button onclick="exportReportCSV()">Export Report (CSV)</button>
+      <div id="reportBox" class="report-box"></div>
+    </div>
+  </div>
+
+  <script>
+    let contacts = JSON.parse(localStorage.getItem('contacts')||'[]');
+    let professions = JSON.parse(localStorage.getItem('professions')||'[]');
+
+    function saveData(){
+      localStorage.setItem('contacts', JSON.stringify(contacts));
+      localStorage.setItem('professions', JSON.stringify(professions));
+    }
+
+    function renderProfessions(){
+      const select = document.getElementById('profession');
+      select.innerHTML = '';
+      professions.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p; opt.textContent = p;
+        select.appendChild(opt);
+      });
+    }
+
+    function addProfessionPrompt(){
+      const newProf = prompt('Enter new profession:');
+      if(newProf){
+        if(!professions.includes(newProf)){
+          professions.push(newProf);
+          saveData();
+          renderProfessions();
+          document.getElementById('profession').value = newProf;
+        } else {
+          alert('Profession already exists');
+        }
+      }
+    }
+
+    function renderContacts(){
+      const tbody = document.querySelector('#contactsTable tbody');
+      tbody.innerHTML = '';
+      contacts.forEach((c, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${c.personName}</td><td>${c.companyName}</td><td>${c.profession}</td><td>${c.address}</td><td>${c.contactNumbers}</td><td class="actions"><button onclick="editContact(${i})">Edit</button><button onclick="deleteContact(${i})">Delete</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function searchContacts(){
+      const query = document.getElementById('searchBar').value.toLowerCase();
+      const rows = document.querySelectorAll('#contactsTable tbody tr');
+      rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(query) ? '' : 'none';
+      });
+    }
+
+    document.getElementById('contactForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      const index = document.getElementById('contactIndex').value;
+      const contact = {
+        personName: document.getElementById('personName').value,
+        companyName: document.getElementById('companyName').value,
+        profession: document.getElementById('profession').value,
+        address: document.getElementById('address').value,
+        contactNumbers: document.getElementById('contactNumbers').value
+      };
+      if(index){
+        contacts[index] = contact;
+      } else {
+        contacts.push(contact);
+      }
+      saveData();
+      renderContacts();
+      this.reset();
+      document.getElementById('contactIndex').value = '';
+    });
+
+    function editContact(i){
+      const c = contacts[i];
+      document.getElementById('contactIndex').value = i;
+      document.getElementById('personName').value = c.personName;
+      document.getElementById('companyName').value = c.companyName;
+      document.getElementById('profession').value = c.profession;
+      document.getElementById('address').value = c.address;
+      document.getElementById('contactNumbers').value = c.contactNumbers;
+    }
+
+    function deleteContact(i){
+      if(confirm('Delete this contact?')){
+        contacts.splice(i,1);
+        saveData();
+        renderContacts();
+      }
+    }
+
+    function generateReport(){
+      let reportHtml = `<p><strong>Total Contacts:</strong> ${contacts.length}</p>`;
+      let counts = {};
+      contacts.forEach(c => {
+        counts[c.profession] = (counts[c.profession]||0) + 1;
+      });
+      reportHtml += '<ul>';
+      for(let p in counts){
+        reportHtml += `<li>${p}: ${counts[p]}</li>`;
+      }
+      reportHtml += '</ul>';
+      document.getElementById('reportBox').innerHTML = reportHtml;
+    }
+
+    function exportReportCSV(){
+      let csv = 'Profession,Count\n';
+      let counts = {};
+      contacts.forEach(c => {
+        counts[c.profession] = (counts[c.profession]||0) + 1;
+      });
+      for(let p in counts){
+        csv += `${p},${counts[p]}\n`;
+      }
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'report.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Initial
+    if(professions.length === 0){
+      professions = ['Doctor','Engineer','Teacher'];
+    }
+    renderProfessions();
+    renderContacts();
+  </script>
+</body>
+</html>
